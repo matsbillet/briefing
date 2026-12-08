@@ -82,13 +82,15 @@ GitHub cron draait in UTC, en 09:00 in België is 07:00 UTC in de zomer en 08:00
 
 ## Een ander AI-model gebruiken
 
-Het script praat met elke OpenAI-compatibele API. Zonder extra instellingen gebruikt het GitHub Models. Om over te schakelen (bv. naar OpenAI) zet je:
+Het script praat met elke OpenAI-compatibele API. Zonder extra instellingen gebruikt het GitHub Models, maar GitHub heeft die dienst in juli 2026 stopgezet. Gebruik daarom bijvoorbeeld de **gratis Gemini API** (sleutel via <https://aistudio.google.com/apikey>):
 
-| Waar                           | Naam           | Voorbeeld                   |
-| ------------------------------ | -------------- | --------------------------- |
-| Actions → **Variables**        | `LLM_BASE_URL` | `https://api.openai.com/v1` |
-| Actions → **Variables**        | `LLM_MODEL`    | `gpt-4o-mini`               |
-| Actions → **Secrets**          | `LLM_API_KEY`  | je API-sleutel              |
+| Waar                    | Naam           | Waarde (Gemini)                                            |
+| ----------------------- | -------------- | ---------------------------------------------------------- |
+| Actions → **Variables** | `LLM_BASE_URL` | `https://generativelanguage.googleapis.com/v1beta/openai`  |
+| Actions → **Variables** | `LLM_MODEL`    | `gemini-3.8-flash,gemini-flash-lite-latest`                |
+| Actions → **Secrets**   | `LLM_API_KEY`  | je Gemini API-sleutel                                      |
+
+`LLM_MODEL` mag een kommagescheiden lijst zijn: is het eerste model overbelast (bij de gratis versie gebeurt dat soms), dan probeert het script het volgende. Voor OpenAI gebruik je `https://api.openai.com/v1` en `gpt-4o-mini`.
 
 Lokaal zet je dezelfde drie variabelen in `.env`. Code aanpassen is niet nodig.
 

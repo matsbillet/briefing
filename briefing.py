@@ -237,23 +237,35 @@ Regels:
 
 
 def generate_briefing(overview: str, today: date) -> str:
+    """Vraagt de briefing aan het AI-model.
+
+    LLM_MODEL mag een kommagescheiden lijst zijn (bv. "model-a,model-b"): is het
+    eerste model overbelast of onbereikbaar, dan wordt het volgende geprobeerd.
+    """
     base_url = os.getenv("LLM_BASE_URL") or DEFAULT_LLM_BASE_URL
-    model = os.getenv("LLM_MODEL") or DEFAULT_LLM_MODEL
+    models = [m.strip() for m in (os.getenv("LLM_MODEL") or DEFAULT_LLM_MODEL).split(",") if m.strip()]
     api_key = os.getenv("LLM_API_KEY") or os.getenv("GITHUB_TOKEN")
     if not api_key:
         raise RuntimeError("geen GITHUB_TOKEN (of LLM_API_KEY) ingesteld")
 
+    messages = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": f"Vandaag is het {dutch_date(today)}.\n\n{overview}"},
+    ]
+    errors = []
+    for model in models:
+        try:
+            return chat_completion(base_url, api_key, model, messages)
+        except (requests.RequestException, RuntimeError) as exc:
+            errors.append(f"{model}: {exc}")
+    raise RuntimeError(" | ".join(errors))
+
+
+def chat_completion(base_url: str, api_key: str, model: str, messages: list[dict]) -> str:
     resp = requests.post(
         f"{base_url.rstrip('/')}/chat/completions",
         headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
-        json={
-            "model": model,
-            "temperature": 0.7,
-            "messages": [
-                {"role": "system", "content": SYSTEM_PROMPT},
-                {"role": "user", "content": f"Vandaag is het {dutch_date(today)}.\n\n{overview}"},
-            ],
-        },
+        json={"model": model, "temperature": 0.7, "messages": messages},
         timeout=60,
     )
     if not resp.ok:
