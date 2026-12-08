@@ -1,0 +1,70 @@
+name: Ochtendbriefing
+
+on:
+  schedule:
+    # 09:00 Belgische tijd = 07:00 UTC in de zomer (CEST) en 08:00 UTC in de winter (CET).
+    # GitHub cron kent alleen UTC, dus we plannen beide; de "gate"-job laat alleen
+    # de run door die echt overeenkomt met 09:00 in België.
+    - cron: "0 7 * * 1-5"
+    - cron: "0 8 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  models: read
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - name: Is het 09:00 in België?
+        id: check
+        env:
+          EVENT: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          tz=$(TZ=Europe/Brussels date +%Z)   # CET (winter) of CEST (zomer)
+          if [ "$EVENT" != "schedule" ] \
+             || { [ "$SCHEDULE" = "0 7 * * 1-5" ] && [ "$tz" = "CEST" ]; } \
+             || { [ "$SCHEDULE" = "0 8 * * 1-5" ] && [ "$tz" = "CET" ]; }; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "Overgeslagen: deze cron valt niet op 09:00 Belgische tijd ($tz)."
+          fi
+
+  briefing:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Dependencies installeren
+        run: pip install -r requirements.txt
+
+      - name: Briefing maken en versturen
+        env:
+          # Bord (privé) -> eigen token met read:project
+          PROJECT_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+          PROJECT_OWNER: matsbillet
+          PROJECT_OWNER_TYPE: user
+          PROJECT_NUMBER: "6"
+          # GitHub Models -> ingebouwde token (permissie models: read)
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Optioneel: ander OpenAI-compatibel model (zie README)
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          # Mail
+          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+        run: python briefing.py
