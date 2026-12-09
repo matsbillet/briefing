@@ -1,6 +1,6 @@
 # Briefing
 
-Een kleine AI-agent die elke werkdagochtend om 09:00 (Belgische tijd) een briefing van je GitHub-kanbanbord naar je mail stuurt: wat vandaag prioriteit heeft, waar je mee bezig bent, wat er nog in de backlog staat en hoeveel je al hebt afgewerkt.
+Een kleine AI-agent die elke werkdagochtend rond 08:50 (Belgische tijd) een briefing van je GitHub-kanbanbord naar je mail stuurt: wat vandaag prioriteit heeft, waar je mee bezig bent, wat er nog in de backlog staat en hoeveel je al hebt afgewerkt.
 
 ## Hoe het werkt
 
@@ -14,11 +14,11 @@ GitHub Project (v2) ──GraphQL──▶ groeperen per status ──▶ AI-mod
    - **In Progress**: waar je mee bezig bent
    - **Backlog**: "Todo", plus elke andere kolom en items zonder status
    - **Done**: alleen het aantal wordt doorgegeven, geen titels
-3. **Briefing schrijven**: het overzicht gaat naar GitHub Models (`openai/gpt-4o-mini`, OpenAI-compatibele API). Dat maakt er een korte, vriendelijke Nederlandse ochtendbriefing van, met een motiverende slotzin.
+3. **Briefing schrijven**: het overzicht gaat naar een AI-model via een OpenAI-compatibele API (bv. Gemini, zie [Een ander AI-model gebruiken](#een-ander-ai-model-gebruiken)). Dat maakt er een korte, vriendelijke Nederlandse ochtendbriefing van, met een motiverende slotzin.
    Lukt de AI-call niet, dan maakt het script zelf een eenvoudig basisoverzicht in dezelfde volgorde. Zo komt de mail altijd aan.
 4. **Versturen**: de briefing (Markdown) wordt omgezet naar een nette HTML-mail en via Gmail SMTP naar je eigen adres gestuurd.
 
-Een GitHub Actions-workflow ([.github/workflows/briefing.yml](.github/workflows/briefing.yml)) draait dit elke werkdag om 09:00 Belgische tijd. Je kunt hem ook handmatig starten.
+Een GitHub Actions-workflow ([.github/workflows/briefing.yml](.github/workflows/briefing.yml)) draait dit elke werkdag rond 08:50 Belgische tijd. Je kunt hem ook handmatig starten.
 
 > **Kolom hernoemd?** Items van onbekende kolommen komen gewoon in de backlog. Wil je dat een hernoemde kolom zijn rol behoudt (bv. "Priority" → "Urgent"), voeg dan de nieuwe naam toe aan `PRIORITY_STATUSES`, `IN_PROGRESS_STATUSES` of `DONE_STATUSES` bovenaan `briefing.py`.
 
@@ -42,8 +42,8 @@ GitHub → Settings → Developer settings → Personal access tokens → **Toke
 
 Gebruik een *classic* token: de GitHub-documentatie over de Projects-API gaat uit van een classic token met `read:project`, en fine-grained tokens hebben geen permissie voor persoonlijke projecten.
 
-**GITHUB_TOKEN** (voor GitHub Models, alleen lokaal nodig)
-In GitHub Actions wordt automatisch de ingebouwde token gebruikt. Lokaal maak je een **fine-grained** token aan met de accountpermissie **Models: Read-only**.
+**LLM_API_KEY** (voor het AI-model)
+Een API-sleutel voor een OpenAI-compatibel model, bv. een gratis Gemini-sleutel. Zie [Een ander AI-model gebruiken](#een-ander-ai-model-gebruiken).
 
 **Gmail-app-wachtwoord**
 Zet 2-stapsverificatie aan op je Google-account en maak een app-wachtwoord aan via <https://myaccount.google.com/apppasswords>.
@@ -72,17 +72,17 @@ Repo → **Settings → Secrets and variables → Actions → New repository sec
 | `GMAIL_ADDRESS`      | je Gmail-adres (afzender én ontvanger)          |
 | `GMAIL_APP_PASSWORD` | het Gmail-app-wachtwoord                       |
 
-`GITHUB_TOKEN` hoef je **niet** aan te maken: de workflow gebruikt de ingebouwde token met permissie `models: read`. De bordgegevens (`matsbillet`, `user`, `6`) staan rechtstreeks in de workflow. Wil je later een organisatiebord, pas dan `PROJECT_OWNER` en `PROJECT_OWNER_TYPE: org` aan.
+Stel daarnaast `LLM_BASE_URL`, `LLM_MODEL` en `LLM_API_KEY` in voor het AI-model (zie [Een ander AI-model gebruiken](#een-ander-ai-model-gebruiken)). De bordgegevens (`matsbillet`, `user`, `6`) staan rechtstreeks in de workflow. Wil je later een organisatiebord, pas dan `PROJECT_OWNER` en `PROJECT_OWNER_TYPE: org` aan.
 
 Testen: tab **Actions → Ochtendbriefing → Run workflow**.
 
 ### Over de planning
 
-GitHub cron draait in UTC, en 09:00 in België is 07:00 UTC in de zomer en 08:00 UTC in de winter. De workflow plant daarom beide tijdstippen. Een kleine "gate"-job controleert of het zomer- of wintertijd is en laat alleen de juiste run door, de andere wordt overgeslagen. Hou er rekening mee dat GitHub geplande runs soms enkele minuten (bij drukte tot een half uur) later start.
+GitHub cron draait in UTC, en 08:50 in België is 06:50 UTC in de zomer en 07:50 UTC in de winter. De workflow plant daarom beide tijdstippen. Ze vallen bewust niet op het hele uur: op dat drukke moment laat GitHub geplande runs soms vallen. Een kleine "gate"-job controleert of het zomer- of wintertijd is en laat alleen de juiste run door, de andere wordt overgeslagen. Hou er rekening mee dat GitHub geplande runs soms enkele minuten (bij drukte tot een half uur) later start.
 
 ## Een ander AI-model gebruiken
 
-Het script praat met elke OpenAI-compatibele API. Zonder extra instellingen gebruikt het GitHub Models, maar GitHub heeft die dienst in juli 2026 stopgezet. Gebruik daarom bijvoorbeeld de **gratis Gemini API** (sleutel via <https://aistudio.google.com/apikey>):
+Het script praat met elke OpenAI-compatibele API. Gebruik bijvoorbeeld de **gratis Gemini API** (sleutel via <https://aistudio.google.com/apikey>):
 
 | Waar                    | Naam           | Waarde (Gemini)                                            |
 | ----------------------- | -------------- | ---------------------------------------------------------- |

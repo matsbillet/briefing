@@ -2,15 +2,15 @@ name: Ochtendbriefing
 
 on:
   schedule:
-    # 09:00 Belgische tijd = 07:00 UTC in de zomer (CEST) en 08:00 UTC in de winter (CET).
+    # 08:50 Belgische tijd = 06:50 UTC in de zomer (CEST) en 07:50 UTC in de winter (CET).
+    # Bewust niet op het hele uur: GitHub laat geplande runs dan soms vallen bij drukte.
     # GitHub cron kent alleen UTC, dus we plannen beide; de "gate"-job laat alleen
-    # de run door die echt overeenkomt met 09:00 in België.
-    - cron: "0 7 * * 1-5"
-    - cron: "0 8 * * 1-5"
+    # de run door die echt overeenkomt met 08:50 in België.
+    - cron: "50 6 * * 1-5"
+    - cron: "50 7 * * 1-5"
   workflow_dispatch:
 
 permissions:
-  models: read
   contents: read
 
 jobs:
@@ -19,7 +19,7 @@ jobs:
     outputs:
       run: ${{ steps.check.outputs.run }}
     steps:
-      - name: Is het 09:00 in België?
+      - name: Is het 08:50 in België?
         id: check
         env:
           EVENT: ${{ github.event_name }}
@@ -27,12 +27,12 @@ jobs:
         run: |
           tz=$(TZ=Europe/Brussels date +%Z)   # CET (winter) of CEST (zomer)
           if [ "$EVENT" != "schedule" ] \
-             || { [ "$SCHEDULE" = "0 7 * * 1-5" ] && [ "$tz" = "CEST" ]; } \
-             || { [ "$SCHEDULE" = "0 8 * * 1-5" ] && [ "$tz" = "CET" ]; }; then
+             || { [ "$SCHEDULE" = "50 6 * * 1-5" ] && [ "$tz" = "CEST" ]; } \
+             || { [ "$SCHEDULE" = "50 7 * * 1-5" ] && [ "$tz" = "CET" ]; }; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "Overgeslagen: deze cron valt niet op 09:00 Belgische tijd ($tz)."
+            echo "Overgeslagen: deze cron valt niet op 08:50 Belgische tijd ($tz)."
           fi
 
   briefing:
@@ -58,10 +58,8 @@ jobs:
           PROJECT_OWNER: matsbillet
           PROJECT_OWNER_TYPE: user
           PROJECT_NUMBER: "6"
-          # GitHub Models -> ingebouwde token (permissie models: read)
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Optioneel: ander OpenAI-compatibel model (zie README)
-          # (mag als Variable of als Secret ingesteld zijn)
+          # AI-model: OpenAI-compatibele API, bv. Gemini (zie README)
+          # (URL en model mogen als Variable of als Secret ingesteld zijn)
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL || secrets.LLM_BASE_URL }}
           LLM_MODEL: ${{ vars.LLM_MODEL || secrets.LLM_MODEL }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
